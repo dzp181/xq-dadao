@@ -2,6 +2,9 @@ local.env
 __pycache__/
 *.log
 .DS_Store
+# 浏览器兜底通道的本地状态/归档
+web_state.json
+archive/web_items.jsonl
 # ima_export/ 是 export_ima.py 的生成物，随时可重建，不入库
 ima_export/
 # 本机全局 gitignore 会忽略 README.md，这里显式放行
