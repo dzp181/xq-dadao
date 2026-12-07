@@ -2,9 +2,10 @@ local.env
 __pycache__/
 *.log
 .DS_Store
-# 浏览器兜底通道的本地状态/归档
+# 浏览器兜底通道的状态/归档交给 CI 持久化（只含公开帖内容，无敏感信息）
+# web_state_ci.json（ID 指纹）与 archive/web_items.jsonl 不忽略
+# 旧的本机 bsk 状态不再使用
 web_state.json
-archive/web_items.jsonl
 # ima_export/ 是 export_ima.py 的生成物，随时可重建，不入库
 ima_export/
 # 本机全局 gitignore 会忽略 README.md，这里显式放行

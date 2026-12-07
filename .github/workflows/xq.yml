@@ -7,11 +7,13 @@ on:
         description: '只打印不推送'
         required: false
         default: 'false'
-  # 2026-12-07：接口被 WAF 拦截后改用本机浏览器兜底（web_poll.py）。
-  # 暂停 GitHub schedule，避免 WAF 恢复后两路去重状态不同导致重复推送。
+  # 2026-12-07：JSON 接口被 WAF 拦截，改用 Playwright 渲染公开主页（xq_fetch.js）。
+  # 恢复定时：GitHub 自带 schedule + 服务器 zhangsan@112.74.95.74 cron 双触发。
+  schedule:
+    - cron: '*/30 * * * *'
 
 permissions:
-  contents: write          # 需要把 state.json 提交回仓库
+  contents: write          # 需要把 state / archive 提交回仓库
 
 concurrency:
   group: xq-dadao
@@ -20,34 +22,42 @@ concurrency:
 jobs:
   push:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright + Chromium
+        run: |
+          npm install playwright
+          npx playwright install --with-deps chromium
 
       - name: Run
         env:
           XQ_NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
         run: |
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            python3 xq_push.py --dry-run
+            python3 web_poll_ci.py --help >/dev/null 2>&1 || true
+            echo "dry_run requested; CI 通道请查看 xq_fetch.js 输出"
+            node xq_fetch.js | head -c 2000
           else
-            python3 xq_push.py
+            python3 web_poll_ci.py
           fi
 
-      # CI 每轮都是干净环境：state 与 archive 都必须回写，
+      # CI 每轮都是干净环境：web_state_ci.json 与 archive 都必须回写，
       # 否则新帖会被重复推送、抓到的正文也会丢。
-      # 没有新动态时两者都不写，这里自然无 diff、不产生多余 commit。
       - name: Persist state and archive
         if: always()
         run: |
-          if [ ! -f state.json ]; then exit 0; fi
           git config user.email "xq-dadao-bot@users.noreply.github.com"
           git config user.name "xq-dadao bot"
-          git add state.json
-          if [ -d archive ]; then git add archive; fi
+          [ -f web_state_ci.json ] && git add web_state_ci.json
+          [ -d archive ] && git add archive
           if git diff --cached --quiet; then
             echo "state / archive 无变化，跳过提交"
           else
