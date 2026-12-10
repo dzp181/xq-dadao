@@ -118,13 +118,10 @@ def main():
     fresh = list(reversed(fresh))[-w.MAX_PER_RUN:]
     pushed, failed = 0, 0
     for it in fresh:
-        # 用帖子直链作点击地址
-        payload = {
-            "topic": cfg["ntfy_topic"],
-            "title": it["title"],
-            "message": it["body"],
-            "click": it["url"],
-        }
+        # 复用 xq_push 标准格式，与 WAF 之前 / 本机通道保持一致；
+        # CI 有帖子数字 ID，click 直接走帖子直链。
+        payload = x.format_message(cfg, it)
+        payload["click"] = it["url"]
         ok = x.publish(cfg, payload)
         if ok:
             pushed += 1
