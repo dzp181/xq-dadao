@@ -368,7 +368,20 @@ def main():
     cfg = x.load_config()
     open_profile()
     cards = read_cards()
-    items = [make_item(t) for t in cards]
+    # 与 CI 通道同理：页面 DOM 里同一帖可能被抓成多张卡片，批内先按指纹去重，
+    # 否则同一内容会在一轮里被连推多次。
+    items = []
+    batch_fp = set()
+    dup_in_batch = 0
+    for t in cards:
+        it = make_item(t)
+        if it["fp"] in batch_fp:
+            dup_in_batch += 1
+            continue
+        batch_fp.add(it["fp"])
+        items.append(it)
+    if dup_in_batch:
+        log(f"批内去重：丢弃 {dup_in_batch} 张重复卡片")
     state = load_state()
     seen = set(state["seen"])
 

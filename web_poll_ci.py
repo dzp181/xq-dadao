@@ -92,12 +92,24 @@ def main():
     load_env()
     cfg = x.load_config()
     cards = read_cards()
+    # 页面 DOM 里同一条帖子可能出现在多个区块（置顶区 + 正常信息流 + 转发引用），
+    # 被 xq_fetch.js 抓成多张卡片。若不在「批内」先去重，下面 fresh 只跟历史 seen
+    # 比较时，这一批里的 N 个同 ID 副本会被当成 N 条新帖连推 N 次（典型 3 次）。
     items = []
+    batch_ids = set()
+    dup_in_batch = 0
     for c in cards:
+        cid = str(c["id"] or "").strip()
+        if cid in batch_ids:
+            dup_in_batch += 1
+            continue
+        batch_ids.add(cid)
         it = w.make_item(c["text"])
         it["fp"] = c["id"]  # 用帖子数字 ID 作稳定指纹，覆盖文本指纹
         it["url"] = f"https://xueqiu.com/1247347556/{c['id']}"
         items.append(it)
+    if dup_in_batch:
+        log(f"批内去重：丢弃 {dup_in_batch} 张重复卡片（同帖在页面多次渲染）")
     state = load_state()
     seen = set(state["seen"])
 
