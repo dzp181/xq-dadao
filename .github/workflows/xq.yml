@@ -8,9 +8,9 @@ on:
         required: false
         default: 'false'
   # 2026-12-07：JSON 接口被 WAF 拦截，改用 Playwright 渲染公开主页（xq_fetch.js）。
-  # 恢复定时：GitHub 自带 schedule + 服务器 zhangsan@112.74.95.74 cron 双触发。
-  schedule:
-    - cron: '*/30 * * * *'
+  # PAUSED-2026-12-15：按用户要求暂停雪球采集。恢复时取消下面 schedule 注释即可。
+  # schedule:
+  #   - cron: '*/30 * * * *'
 
 permissions:
   contents: write          # 需要把 state / archive 提交回仓库
